@@ -36,7 +36,7 @@ The repository includes [`.github/workflows/deploy.yml`](.github/workflows/deplo
 
 The expected Pages URL for the supplied repository is `https://Danjie888.github.io/botry-identification/` after deployment is enabled. Uploader login works after the SQL schema, uploader membership, and redirect URL have been configured in Supabase. The uploader can generate a review link after signing in.
 
-The repository is currently private. GitHub Pages on private repositories requires a plan that supports it. The published Pages site itself is public, while the app's data remains protected by Supabase sign-in and RLS.
+The repository is public. GitHub Pages still needs **Settings → Pages → Build and deployment → Source → GitHub Actions** enabled once before this workflow can publish. The published Pages site is public, while photos and records remain protected by Supabase sign-in, private Storage, the review-link checks, and RLS.
 
 ## Roles
 
