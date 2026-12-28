@@ -1,5 +1,6 @@
--- Run once in the Supabase SQL Editor. Create the two Auth users first,
--- then add their UUIDs to public.members as described in README.md.
+-- Run once in the Supabase SQL Editor. Create the uploader Auth user first,
+-- then add their UUID to public.members as described in README.md.
+-- The assistant uses a revocable review link and does not need an Auth user.
 
 create table if not exists public.members (
   id uuid primary key references auth.users(id) on delete cascade,
