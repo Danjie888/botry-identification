@@ -8,14 +8,13 @@ The six families and 32 genera in the expandable reference list were transcribed
 
 ## Local setup
 
-1. Create a Supabase project. In Authentication, create two users and disable public signups. Copy each user's UUID. Add the website URL to **Authentication → URL Configuration → Redirect URLs** for emailed sign-in links.
+1. Create a Supabase project. In Authentication, create an uploader user and disable public signups. Add the website URL to **Authentication → URL Configuration → Redirect URLs** for emailed sign-in links. The current project has only the uploader user; assistant access is pending a separate no-account design.
 2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
-3. In the SQL Editor, add the two users to the access list (replace the UUIDs):
+3. In the SQL Editor, add the uploader to the access list (replace the UUID). This has already been done in the connected project:
 
    ```sql
    insert into public.members (id, role) values
-     ('UPLOADER_USER_UUID', 'admin'),
-     ('REVIEWER_USER_UUID', 'reviewer');
+     ('UPLOADER_USER_UUID', 'admin');
    ```
 
 4. Copy `.env.example` to `.env` and add your project's URL and **publishable/anon** key. Never put a service role or secret key in `.env`.
@@ -35,7 +34,7 @@ The repository includes [`.github/workflows/deploy.yml`](.github/workflows/deplo
 1. Set **Pages → Build and deployment → Source** to **GitHub Actions**.
 2. Push to `main` or start the **Deploy website to GitHub Pages** workflow manually. The workflow already contains the project's public URL and publishable key. These are public browser client values; access to photos and records is controlled by Supabase RLS.
 
-The expected Pages URL for the supplied repository is `https://Danjie888.github.io/botry-identification/` after deployment is enabled. Login will work only after the SQL schema and both user accounts have been configured in Supabase.
+The expected Pages URL for the supplied repository is `https://Danjie888.github.io/botry-identification/` after deployment is enabled. Uploader login works after the SQL schema, uploader membership, and redirect URL have been configured in Supabase. Reviewer access is not yet configured.
 
 The repository is currently private. GitHub Pages on private repositories requires a plan that supports it. The published Pages site itself is public, while the app's data remains protected by Supabase sign-in and RLS.
 
