@@ -5,19 +5,11 @@
 ## 1. 配置 Supabase
 
 1. 打开 [项目控制台](https://supabase.com/dashboard/project/osbssupaqsvmrovioclt)。
-2. 在 **Authentication → Users** 中创建两个账号：一个给上传者，一个给科研助理。关闭面向公众的自行注册。记录两个账号的 **User UID**。助理只需使用自己的邮箱点登录链接，不需要记住密码。
+2. 在 **Authentication → Users** 中创建上传者账号。当前上传者 UID 已绑定为 `admin`。关闭面向公众的自行注册。按当前要求，暂不创建助理账号。
 3. 打开 **SQL Editor**，一次性执行 [`supabase/schema.sql`](supabase/schema.sql) 的全部内容。脚本会建立三张表、私有图片存储桶以及访问规则。
-4. 在 SQL Editor 再执行下面的语句，将占位符换成两个 User UID：
+4. 在 **Authentication → URL Configuration** 中，把网站地址 `https://Danjie888.github.io/botry-identification/` 加入允许的 **Redirect URLs**。本地测试时也可加入 `http://localhost:5173/**`。
 
-   ```sql
-   insert into public.members (id, role) values
-     ('上传者的-User-UID', 'admin'),
-     ('助理的-User-UID', 'reviewer');
-   ```
-
-5. 在 **Authentication → URL Configuration** 中，把网站地址 `https://Danjie888.github.io/botry-identification/` 加入允许的 **Redirect URLs**。本地测试时也可加入 `http://localhost:5173/**`。
-
-两个账号都能查看样本；只有 `admin` 可以上传，只有 `reviewer` 可以填写或修改判断。登录邮件中的链接会跳回网站，因此必须配置允许的跳转地址。
+当前只有上传者能登录并上传。网站仍将判断操作限定给 `reviewer` 角色；在确定助理的免账号访问方式前，助理无法进入网站填写判断。登录邮件中的链接会跳回网站，因此必须配置允许的跳转地址。
 
 ## 2. 发布到 GitHub Pages
 
