@@ -2,14 +2,14 @@
 
 [简体中文上线指南](SETUP.zh-CN.md)
 
-An internal, bilingual screening workspace for Botryosphaeriales. The uploader adds one sample ID and two photos. The reviewer records **Yes / No / Possibly**, an optional family for Yes or Possibly, and notes. The dashboard filters results and exports a real `.xlsx` workbook. Authorized users can sign in by clicking an emailed link; password sign-in remains available as a secondary option.
+An internal, bilingual screening workspace for Botryosphaeriales. The uploader adds one sample ID and two photos. The reviewer records **Yes / No / Possibly**, an optional family for Yes or Possibly, and notes. The dashboard filters results and exports a real `.xlsx` workbook. The uploader can sign in by clicking an emailed link; password sign-in remains available as a secondary option. The assistant uses a revocable review link and needs no account.
 
 The six families and 32 genera in the expandable reference list were transcribed from [botryosphaeriales.org/outline.php](https://botryosphaeriales.org/outline.php). Check that page again when maintaining the taxonomy.
 
 ## Local setup
 
-1. Create a Supabase project. In Authentication, create an uploader user and disable public signups. Add the website URL to **Authentication → URL Configuration → Redirect URLs** for emailed sign-in links. The current project has only the uploader user; assistant access is pending a separate no-account design.
-2. Run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase SQL Editor.
+1. Create a Supabase project. In Authentication, create an uploader user and disable public signups. Add the website URL to **Authentication → URL Configuration → Redirect URLs** for emailed uploader sign-in links. The assistant does not need a Supabase Auth user.
+2. Run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/review_link.sql`](supabase/review_link.sql) in the Supabase SQL Editor. Deploy [`supabase/functions/review-access/index.ts`](supabase/functions/review-access/index.ts) as an Edge Function named `review-access` with JWT verification off; the function authenticates every request itself. All three have already been applied to the connected project.
 3. In the SQL Editor, add the uploader to the access list (replace the UUID). This has already been done in the connected project:
 
    ```sql
@@ -34,16 +34,16 @@ The repository includes [`.github/workflows/deploy.yml`](.github/workflows/deplo
 1. Set **Pages → Build and deployment → Source** to **GitHub Actions**.
 2. Push to `main` or start the **Deploy website to GitHub Pages** workflow manually. The workflow already contains the project's public URL and publishable key. These are public browser client values; access to photos and records is controlled by Supabase RLS.
 
-The expected Pages URL for the supplied repository is `https://Danjie888.github.io/botry-identification/` after deployment is enabled. Uploader login works after the SQL schema, uploader membership, and redirect URL have been configured in Supabase. Reviewer access is not yet configured.
+The expected Pages URL for the supplied repository is `https://Danjie888.github.io/botry-identification/` after deployment is enabled. Uploader login works after the SQL schema, uploader membership, and redirect URL have been configured in Supabase. The uploader can generate a review link after signing in.
 
 The repository is currently private. GitHub Pages on private repositories requires a plan that supports it. The published Pages site itself is public, while the app's data remains protected by Supabase sign-in and RLS.
 
 ## Roles
 
 - `admin`: uploads samples, views results, filters and exports.
-- `reviewer`: views samples and photos, creates or edits assessments, filters and exports.
+- Assistant link holder: views samples and photos, creates or edits assessments, and filters the sample list. The uploader can generate or revoke the link from the site. Anyone holding the link can use it, so share it privately. Revocation blocks new requests; previously issued photo URLs expire within ten minutes.
 
-The family field appears only when the reviewer selects Yes or Possibly. It can remain blank when the family is uncertain. Selecting No clears the family. Latin family and genus names are the same in both interface languages.
+The family field appears only when the assistant selects Yes or Possibly. It can remain blank when the family is uncertain. Selecting No clears the family. Latin family and genus names are the same in both interface languages.
 
 ## Data and backups
 

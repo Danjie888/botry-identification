@@ -6,10 +6,10 @@
 
 1. 打开 [项目控制台](https://supabase.com/dashboard/project/osbssupaqsvmrovioclt)。
 2. 在 **Authentication → Users** 中创建上传者账号。当前上传者 UID 已绑定为 `admin`。关闭面向公众的自行注册。按当前要求，暂不创建助理账号。
-3. 打开 **SQL Editor**，一次性执行 [`supabase/schema.sql`](supabase/schema.sql) 的全部内容。脚本会建立三张表、私有图片存储桶以及访问规则。
+3. 数据库表、私有图片桶、访问规则、审核链接表和 Edge Function 已在当前项目配置完成；对应代码见 [`schema.sql`](supabase/schema.sql)、[`review_link.sql`](supabase/review_link.sql) 和 [`review-access`](supabase/functions/review-access/index.ts)。
 4. 在 **Authentication → URL Configuration** 中，把网站地址 `https://Danjie888.github.io/botry-identification/` 加入允许的 **Redirect URLs**。本地测试时也可加入 `http://localhost:5173/**`。
 
-当前只有上传者能登录并上传。网站仍将判断操作限定给 `reviewer` 角色；在确定助理的免账号访问方式前，助理无法进入网站填写判断。登录邮件中的链接会跳回网站，因此必须配置允许的跳转地址。
+当前只有上传者需要登录。你可在网站的“助理审核链接”页面生成链接，私下发给助理；她打开链接即可查看照片、填写判断，不需要账号。任何拿到链接的人都有同样的访问能力，链接可以由你随时撤销。撤销后新请求立即被拒绝，之前打开的照片链接最多十分钟后失效。上传者邮件登录链接会跳回网站，因此仍须配置允许的跳转地址。
 
 ## 2. 发布到 GitHub Pages
 
@@ -24,6 +24,6 @@
 ## 3. 使用
 
 - 上传者：手动输入样本编号，上传两张 JPG、PNG、WebP 或 GIF 图片。
-- 助理：选择“是／不是／可能是”，填写备注；选择“是”或“可能是”时，可以选择科或保留“暂无法判断到科”。
+- 助理：打开你发的专属链接，选择“是／不是／可能是”，填写备注；选择“是”或“可能是”时，可以选择科或保留“暂无法判断到科”。
 - 工作台：按结果和科筛选；导出的 Excel 包含当前筛选结果。
 

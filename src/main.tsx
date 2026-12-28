@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createClient, type User } from '@supabase/supabase-js'
 import { familyNames, taxonomy } from './taxonomy'
+import { ReviewerWorkspace } from './reviewer'
 import './styles.css'
 
 type Language = 'zh' | 'en'
@@ -19,7 +20,11 @@ type Review = {
 const words = {
   zh: {
     eyebrow: '真菌类群筛选工作台', title: '葡萄座腔菌目初筛', subtitle: '用形态照片整理候选样本，为后续 DNA 鉴定建立清晰的筛选记录。',
-    workspace: '工作台', upload: '上传样本', taxonomy: '分类目录', source: '分类来源', signOut: '退出登录',
+    workspace: '工作台', upload: '上传样本', taxonomy: '分类目录', access: '助理审核链接', source: '分类来源', signOut: '退出登录',
+    accessTitle: '助理专属审核链接', accessDesc: '生成链接后发给助理。她打开链接即可审核，不需要账号。',
+    accessWarning: '任何拿到此链接的人都能查看照片和填写判断。请私下发送，需要时可随时撤销。',
+    accessActive: '当前有一个有效链接。若已丢失，可重新生成；旧链接会自动失效。',
+    accessInactive: '当前没有有效的审核链接。', accessCreate: '生成新链接', accessRevoke: '撤销链接', accessCopy: '复制链接', accessCopied: '链接已复制',
     loginTitle: '登录工作台', loginSubtitle: '授权成员输入邮箱，点击邮件链接即可进入。', email: '邮箱', password: '密码', login: '使用密码登录',
     sendLink: '发送登录链接', linkSent: '登录链接已发送，请检查邮箱并点击链接。', passwordOption: '使用密码登录',
     configTitle: '尚未连接数据服务', configText: '请先按照 README 配置 Supabase 项目和环境变量。',
@@ -47,7 +52,11 @@ const words = {
   },
   en: {
     eyebrow: 'Fungal screening workspace', title: 'Botryosphaeriales screening', subtitle: 'Organize morphological photo assessments before DNA identification.',
-    workspace: 'Workspace', upload: 'Upload sample', taxonomy: 'Taxonomy', source: 'Taxonomy source', signOut: 'Sign out',
+    workspace: 'Workspace', upload: 'Upload sample', taxonomy: 'Taxonomy', access: 'Review link', source: 'Taxonomy source', signOut: 'Sign out',
+    accessTitle: 'Private review link', accessDesc: 'Send this link to the research assistant. She can review without an account.',
+    accessWarning: 'Anyone holding this link can view photos and submit assessments. Share it privately and revoke it when needed.',
+    accessActive: 'A review link is active. Generate a new one if you lost it; the old link will stop working.',
+    accessInactive: 'No review link is active.', accessCreate: 'Generate new link', accessRevoke: 'Revoke link', accessCopy: 'Copy link', accessCopied: 'Link copied',
     loginTitle: 'Sign in', loginSubtitle: 'Enter your email and click the link we send you.', email: 'Email', password: 'Password', login: 'Sign in with password',
     sendLink: 'Email me a sign-in link', linkSent: 'Sign-in link sent. Check your email and click the link.', passwordOption: 'Sign in with password',
     configTitle: 'Data service not connected', configText: 'Set up Supabase and environment variables as described in the README.',
@@ -90,7 +99,10 @@ function App() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loginBusy, setLoginBusy] = useState(false)
-  const [page, setPage] = useState<'workspace' | 'upload' | 'taxonomy'>('workspace')
+  const [page, setPage] = useState<'workspace' | 'upload' | 'taxonomy' | 'access'>('workspace')
+  const [linkActive, setLinkActive] = useState(false)
+  const [generatedLink, setGeneratedLink] = useState('')
+  const [linkBusy, setLinkBusy] = useState(false)
   const [samples, setSamples] = useState<Sample[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
   const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({})
@@ -126,6 +138,38 @@ function App() {
     return () => { live = false }
   }, [user?.id])
   useEffect(() => { if (role) void loadData() }, [role])
+  useEffect(() => { if (role === 'admin') void loadLinkStatus() }, [role])
+
+  async function loadLinkStatus() {
+    if (!db) return
+    const { data, error: requestError } = await db.functions.invoke('review-access', { body: { action: 'admin-status' } })
+    if (requestError || data?.error) setError(data?.error ?? requestError?.message ?? t('failed'))
+    else setLinkActive(!!data.active)
+  }
+  async function createReviewLink() {
+    if (!db) return
+    setLinkBusy(true); setError(''); setMessage('')
+    const { data, error: requestError } = await db.functions.invoke('review-access', { body: { action: 'admin-create' } })
+    if (requestError || data?.error) setError(data?.error ?? requestError?.message ?? t('failed'))
+    else {
+      const site = (import.meta.env.VITE_PUBLIC_SITE_URL || window.location.origin + window.location.pathname).replace(/#.*$/, '')
+      setGeneratedLink(`${site}#review=${data.token}`)
+      setLinkActive(true)
+    }
+    setLinkBusy(false)
+  }
+  async function revokeReviewLink() {
+    if (!db) return
+    setLinkBusy(true); setError('')
+    const { data, error: requestError } = await db.functions.invoke('review-access', { body: { action: 'admin-revoke' } })
+    if (requestError || data?.error) setError(data?.error ?? requestError?.message ?? t('failed'))
+    else { setGeneratedLink(''); setLinkActive(false) }
+    setLinkBusy(false)
+  }
+  async function copyReviewLink() {
+    try { await navigator.clipboard.writeText(generatedLink); setMessage(t('accessCopied')) }
+    catch { setError(t('failed')) }
+  }
 
   async function loadData() {
     if (!db) return
@@ -277,6 +321,7 @@ function App() {
       <nav>
         <button className={page === 'workspace' ? 'nav-active' : ''} onClick={() => setPage('workspace')}><span>▦</span>{t('workspace')}</button>
         {role === 'admin' && <button className={page === 'upload' ? 'nav-active' : ''} onClick={() => setPage('upload')}><span>＋</span>{t('upload')}</button>}
+        {role === 'admin' && <button className={page === 'access' ? 'nav-active' : ''} onClick={() => setPage('access')}><span>↗</span>{t('access')}</button>}
         <button className={page === 'taxonomy' ? 'nav-active' : ''} onClick={() => setPage('taxonomy')}><span>≋</span>{t('taxonomy')}</button>
       </nav>
       <div className="sidebar-bottom"><div className="taxonomy-teaser"><div className="teaser-icon">✦</div><strong>Botryosphaeriales</strong><p>6 families · 32 genera</p><button onClick={() => setPage('taxonomy')}>{t('taxonomy')} ↗</button></div><div className="user-row"><div className="avatar">{user.email?.slice(0, 1).toUpperCase()}</div><div><strong>{user.email}</strong><small>{t(role)}</small></div></div></div>
@@ -293,6 +338,7 @@ function App() {
           <div className="detail-panel">{selected ? <><div className="detail-header"><div><span className="eyebrow">SAMPLE DETAIL</span><h2>{selected.sample_code}</h2></div><span className={`pill ${selectedReview?.decision ?? 'pending'}`}>{selectedReview ? selectedReview.decision === 'yes' ? t('likely') : selectedReview.decision === 'no' ? t('excluded') : t('possible') : t('pending')}</span></div><div className="photo-grid">{[selected.photo_1_path, selected.photo_2_path].map((path, i) => <div className="photo-block" key={path}><div className="photo-frame">{photoUrls[path] && <img src={photoUrls[path]} alt={`${selected.sample_code} ${i + 1}`} />}</div><div className="photo-caption"><span>{i === 0 ? t('photo1') : t('photo2')}</span>{photoUrls[path] && <a href={photoUrls[path]} target="_blank" rel="noreferrer">{t('photoOpen')} ↗</a>}</div></div>)}</div><div className="assessment"><h3>{t('reviewTitle')}</h3>{role === 'reviewer' ? <><label className="field-label">{t('decision')}</label><div className="decision-row">{(['yes', 'maybe', 'no'] as const).map(d => <button key={d} className={`decision-choice ${d} ${draftDecision === d ? 'chosen' : ''}`} onClick={() => { setDraftDecision(d); if (d === 'no') setDraftFamily('') }}>{d === 'yes' ? '✓' : d === 'maybe' ? '?' : '×'} &nbsp;{d === 'yes' ? t('likely') : d === 'maybe' ? t('possible') : t('excluded')}</button>)}</div>{draftDecision && draftDecision !== 'no' && <label className="form-field">{t('family')}<select value={draftFamily} onChange={e => setDraftFamily(e.target.value)}><option value="">{t('unknownFamily')}</option>{familyNames.map(name => <option key={name}>{name}</option>)}</select></label>}<label className="form-field">{t('note')}<textarea rows={4} placeholder={t('notePlaceholder')} value={draftNote} onChange={e => setDraftNote(e.target.value)} /></label><button className="primary save-button" onClick={() => void saveReview()} disabled={saveBusy || !draftDecision}>{saveBusy ? t('saving') : t('saveReview')}</button></> : <>{selectedReview ? <div className="read-review"><div><small>{t('decision')}</small><strong>{selectedReview.decision === 'yes' ? t('likely') : selectedReview.decision === 'no' ? t('excluded') : t('possible')}</strong></div>{selectedReview.decision !== 'no' && <div><small>{t('family')}</small><strong>{selectedReview.family ?? t('unknownFamily')}</strong></div>}<div><small>{t('note')}</small><strong>{selectedReview.note || '—'}</strong></div></div> : <p className="muted">{t('notReviewed')}</p>}<p className="muted small">{t('reviewOnly')}</p></>}</div></> : <div className="empty detail-empty"><span>◎</span><p>{t('selectSample')}</p></div>}</div></div>
         </>}
         {page === 'upload' && role === 'admin' && <div className="single-page"><span className="eyebrow">NEW SAMPLE</span><h1>{t('uploadTitle')}</h1><p>{t('uploadDesc')}</p><form className="upload-form" onSubmit={uploadSample}><label className="form-field">{t('sampleCode')}<input value={sampleCode} onChange={e => setSampleCode(e.target.value)} placeholder={t('sampleCodePlaceholder')} maxLength={100} required /></label><div className="upload-grid">{[0, 1].map(i => <label className="upload-drop" key={i}><span className="upload-icon">＋</span><strong>{i === 0 ? t('photo1') : t('photo2')}</strong><span>{photos[i]?.name ?? t('choosePhoto')}</span><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => setPhotos(current => current.map((p, index) => index === i ? e.target.files?.[0] ?? null : p))} /></label>)}</div><p className="muted small">{t('imageRules')}</p><button className="primary" disabled={uploadBusy}>{uploadBusy ? t('uploading') : t('submitUpload')}</button></form></div>}
+        {page === 'access' && role === 'admin' && <div className="single-page"><span className="eyebrow">ASSISTANT ACCESS</span><h1>{t('accessTitle')}</h1><p>{t('accessDesc')}</p><div className="access-card"><div className="access-status"><span className={`status-dot ${linkActive ? 'on' : ''}`} /><strong>{linkActive ? t('accessActive') : t('accessInactive')}</strong></div><p>{t('accessWarning')}</p>{generatedLink && <div className="link-copy"><input value={generatedLink} readOnly aria-label={t('access')} /><button className="secondary" onClick={() => void copyReviewLink()}>{t('accessCopy')}</button></div>}<div className="access-actions"><button className="primary" onClick={() => void createReviewLink()} disabled={linkBusy}>{t('accessCreate')}</button>{linkActive && <button className="secondary" onClick={() => void revokeReviewLink()} disabled={linkBusy}>{t('accessRevoke')}</button>}</div></div></div>}
         {page === 'taxonomy' && <div className="single-page taxonomy-page"><span className="eyebrow">BOTRYOSPHAERIALES · TAXONOMY</span><h1>{t('taxonomyTitle')}</h1><p>{t('taxonomyDesc')}</p><div className="family-list">{taxonomy.map((item, index) => <details key={item.family}><summary><span className="family-num">0{index + 1}</span><strong>{item.family}</strong><small>{item.genera.length} {t('genera')}</small><span className="chevron">⌄</span></summary><div className="genera-list">{item.genera.map(genus => <span key={genus}>{genus}</span>)}</div></details>)}</div><p className="source-note">{t('sourceNote')} <a href="https://botryosphaeriales.org/outline.php" target="_blank" rel="noreferrer">{t('source')} ↗</a></p></div>}
         {(error || message) && <div className={`toast ${error ? 'error' : 'success'}`} role="status"><span>{error || message}</span><button onClick={() => { setError(''); setMessage('') }}>×</button></div>}
       </div>
@@ -300,5 +346,19 @@ function App() {
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+function Root() {
+  const [reviewToken, setReviewToken] = useState<string | null>(() => {
+    const match = window.location.hash.match(/^#review=([a-f0-9]{64})$/)
+    if (match) {
+      localStorage.setItem('botry-review-token', match[1])
+      history.replaceState(null, '', window.location.pathname + window.location.search)
+      return match[1]
+    }
+    return localStorage.getItem('botry-review-token')
+  })
+  if (reviewToken && db) return <ReviewerWorkspace client={db} token={reviewToken} onExit={() => { localStorage.removeItem('botry-review-token'); setReviewToken(null) }} />
+  return <App />
+}
+
+createRoot(document.getElementById('root')!).render(<Root />)
 

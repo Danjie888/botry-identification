@@ -23,6 +23,7 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://osbssupaqsvmrovioclt.supabase.co
       VITE_SUPABASE_ANON_KEY: sb_publishable_joWIwxRrNnFPLu6N_ytZwQ_iRWi7bSE
+      VITE_PUBLIC_SITE_URL: https://Danjie888.github.io/botry-identification/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
