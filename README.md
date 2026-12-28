@@ -8,7 +8,7 @@ The six families and 32 genera in the expandable reference list were transcribed
 
 ## Local setup
 
-1. Create a Supabase project. In Authentication, create an uploader user and disable public signups. Add the website URL to **Authentication → URL Configuration → Redirect URLs** for emailed uploader sign-in links. The assistant does not need a Supabase Auth user.
+1. Create a Supabase project. In Authentication, create an uploader user and disable public signups. Set **Authentication → URL Configuration → Site URL** to `https://danjie888.github.io/botry-identification/` and add that exact URL to **Redirect URLs** for emailed uploader sign-in links. The assistant does not need a Supabase Auth user.
 2. Run [`supabase/schema.sql`](supabase/schema.sql), then [`supabase/review_link.sql`](supabase/review_link.sql) in the Supabase SQL Editor. Deploy [`supabase/functions/review-access/index.ts`](supabase/functions/review-access/index.ts) as an Edge Function named `review-access` with JWT verification off; the function authenticates every request itself. All three have already been applied to the connected project.
 3. In the SQL Editor, add the uploader to the access list (replace the UUID). This has already been done in the connected project:
 
@@ -34,7 +34,7 @@ The repository includes [`.github/workflows/deploy.yml`](.github/workflows/deplo
 1. Set **Pages → Build and deployment → Source** to **GitHub Actions**.
 2. Push to `main` or start the **Deploy website to GitHub Pages** workflow manually. The workflow already contains the project's public URL and publishable key. These are public browser client values; access to photos and records is controlled by Supabase RLS.
 
-The expected Pages URL for the supplied repository is `https://Danjie888.github.io/botry-identification/` after deployment is enabled. Uploader login works after the SQL schema, uploader membership, and redirect URL have been configured in Supabase. The uploader can generate a review link after signing in.
+The Pages URL for the supplied repository is `https://danjie888.github.io/botry-identification/`. Uploader login works after the SQL schema, uploader membership, and redirect URL have been configured in Supabase. The uploader can generate a review link after signing in.
 
 The repository is public. GitHub Pages still needs **Settings → Pages → Build and deployment → Source → GitHub Actions** enabled once before this workflow can publish. The published Pages site is public, while photos and records remain protected by Supabase sign-in, private Storage, the review-link checks, and RLS.
 
