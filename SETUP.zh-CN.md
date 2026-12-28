@@ -17,7 +17,7 @@
 
 在仓库 **Settings → Pages → Build and deployment** 中，将 Source 设为 **GitHub Actions**。仓库自带部署工作流，推送到 `main` 后会自动构建并发布。部署成功后，预期地址为 [botry-identification 网站](https://Danjie888.github.io/botry-identification/)。
 
-当前仓库是私有仓库。若 GitHub 账号使用免费个人方案，GitHub Pages 不能直接从私有仓库发布；需要改用支持私有仓库的方案，或另选静态网站托管服务。请不要为了上线仓促将仓库改为公开。
+当前仓库已设为公开。GitHub Pages 仍需在 **Settings → Pages → Build and deployment → Source** 中首次选择 **GitHub Actions**；完成后再运行部署工作流。代码仓库和网站页面是公开的，照片仍存放在 Supabase 私有存储桶，样本记录由访问规则保护。
 
 此地址在实际部署成功前不会显示本网站。网站能打开但无法登录时，优先检查第 1 步中的账号、`members` 表和 SQL 权限配置。
 
